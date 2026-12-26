@@ -18,13 +18,24 @@ def get_user_input():
     chars_to_remove = input("4. 파일 이름에서 삭제할 문자를 입력하세요 (콤마로 구분, 생략 가능): ").split(',')
     return path, delimiters, chars_to_remove
 
+def unique_path(target):
+    """같은 이름이 이미 있으면 덮어쓰지 않도록 번호를 붙인 경로를 돌려준다."""
+    base, extension = os.path.splitext(target)
+    counter = 1
+    while os.path.exists(target):
+        target = f"{base} ({counter}){extension}"
+        counter += 1
+    return target
+
 def remove_chars(filename, chars_to_remove):
     for char in chars_to_remove:
         filename = filename.replace(char, '')
     return filename
 
 def process_files(path, delimiters, chars_to_remove):
-    for root, dirs, files in os.walk(path):
+    delimiters = [d for d in delimiters if d]  # 빈 구분자로는 나눌 수 없다
+    # 옮긴 파일을 다시 처리하지 않도록 목록을 먼저 만든다
+    for root, dirs, files in list(os.walk(path)):
         for file in files:
             full_path = os.path.join(root, file)
             filename = os.path.splitext(file)[0]
@@ -43,6 +54,8 @@ def process_files(path, delimiters, chars_to_remove):
             
             # 새 경로 생성
             new_path = path
+            # 구분자가 맨 앞이나 맨 뒤에 있어 생긴 빈 조각은 버린다
+            parts = [part for part in parts if part] or [filename]
             for part in parts[:-1]:
                 new_path = os.path.join(new_path, part)
                 if not os.path.exists(new_path):
@@ -51,6 +64,9 @@ def process_files(path, delimiters, chars_to_remove):
             # 파일 이동
             new_filename = parts[-1] + extension
             new_full_path = os.path.join(new_path, new_filename)
+            if os.path.normcase(os.path.abspath(new_full_path)) == os.path.normcase(os.path.abspath(full_path)):
+                continue  # 옮길 필요가 없는 파일
+            new_full_path = unique_path(new_full_path)
             shutil.move(full_path, new_full_path)
             print(f"Moved: {full_path} -> {new_full_path}")
 

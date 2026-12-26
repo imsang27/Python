@@ -14,7 +14,7 @@ while not s in ['Y', 'N', 'y', 'n']:
 
 while len(a) < 7:
    b = randint(1, 45)
-   if not b in a: a.append(str(b))
+   if str(b) not in a: a.append(str(b))
 
 if s in ["Y", "y"]:
   print(", ".join(sort(a)))
